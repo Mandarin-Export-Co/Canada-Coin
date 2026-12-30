@@ -1,13 +1,14 @@
 import { login, resetPassword } from '../firebase.js';
-import { html, toast, explain } from '../ui.js';
+import { html, toast, explain, langPicker } from '../ui.js';
+import { t } from '../i18n.js';
 
 export const view = () => html`<div class="login"><form novalidate>
   <img src="icon.svg" alt="" width="56" height="56"><h1>Canada Coin</h1>
-  <p>Entra para ver tus inversiones y retirar tus fondos.</p>
-  <label>Correo<input name="email" type="email" autocomplete="username" required></label>
-  <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+  <p>${t('Sign in to see your investments and withdraw your funds.')}</p>
+  <label>${t('Email')}<input name="email" type="email" autocomplete="username" required></label>
+  <label>${t('Password')}<input name="password" type="password" autocomplete="current-password" required></label>
   <p class="error" role="alert"></p>
-  <button class="primary">Entrar</button><button type="button" class="quiet" id="reset">Olvidé mi contraseña</button>
+  <button class="primary">${t('Sign in')}</button><button type="button" class="quiet" id="reset">${t('Forgot my password')}</button>${langPicker()}
 </form></div>`;
 
 export function bind(root) {
@@ -21,8 +22,8 @@ export function bind(root) {
   };
   root.querySelector('#reset').onclick = async () => {
     const email = form.email.value.trim();
-    if (!email) { err.textContent = 'Escribe primero tu correo.'; return; }
+    if (!email) { err.textContent = t('Enter your email first.'); return; }
     try { await resetPassword(email); } catch (x) { if (/network|too-many/.test(x.code)) { err.textContent = explain(x); return; } }
-    toast('Si existe una cuenta con ese correo, recibirás un enlace.');
+    toast(t('If an account exists for that email, you will receive a link.'));
   };
 }

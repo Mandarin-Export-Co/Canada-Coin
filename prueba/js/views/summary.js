@@ -1,6 +1,7 @@
 import { state, now } from '../store.js';
 import { describeInvestment, isOpen, round2 } from '../money.js';
 import { html, usd, list } from '../ui.js';
+import { t } from '../i18n.js';
 
 export function view() {
   const inv = list(state.investments).map((i) => describeInvestment(i, now()));
@@ -8,11 +9,11 @@ export function view() {
   const matured = inv.filter((i) => i.matured);
   const active = inv.filter((i) => i.active);
   const open = list(state.withdrawals).filter(isOpen);
-  return html`<section class="hero"><p>Saldo disponible</p><strong class="big">${usd(state.balance)}</strong>
-      <a class="button" href="#retiros">Retirar</a></section>
-    ${matured.length > 0 && html`<a class="notice due" href="#inversiones"><strong>${usd(sum(matured, 'payout'))} listos para cobrar</strong>
-      <span>${matured.length === 1 ? 'Una inversión ha vencido' : `${matured.length} inversiones han vencido`}. Pasar a tu saldo →</span></a>`}
-    <dl class="figures"><div><dt>Invertido, sin vencer</dt><dd>${usd(sum(active, 'amount'))}</dd></div>
-      <div><dt>Interés acumulado</dt><dd>${usd(sum(active, 'earned'))}</dd></div>
-      <div><dt>Retiros en curso</dt><dd>${usd(sum(open, 'amount'))}</dd></div></dl>`;
+  return html`<section class="hero"><p>${t('Available balance')}</p><strong class="big">${usd(state.balance)}</strong>
+      <a class="button" href="#withdrawals">${t('Withdraw')}</a></section>
+    ${matured.length > 0 && html`<a class="notice due" href="#investments"><strong>${t('{amount} ready to collect', { amount: usd(sum(matured, 'payout')) })}</strong>
+      <span>${matured.length === 1 ? t('One investment has matured. Move it to your balance →') : t('{n} investments have matured. Move them to your balance →', { n: matured.length })}</span></a>`}
+    <dl class="figures"><div><dt>${t('Invested, not matured')}</dt><dd>${usd(sum(active, 'amount'))}</dd></div>
+      <div><dt>${t('Interest earned')}</dt><dd>${usd(sum(active, 'earned'))}</dd></div>
+      <div><dt>${t('Withdrawals in progress')}</dt><dd>${usd(sum(open, 'amount'))}</dd></div></dl>`;
 }

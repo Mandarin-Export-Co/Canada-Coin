@@ -3,6 +3,7 @@ import { describeInvestment, expectedBalance, isOpen, round2 } from '../money.js
 import { completeWithdrawal, rejectWithdrawal, resolveDeposit, repairBalance, closeTicket } from '../operations.js';
 import { html, usd, date, list, empty, openDialog, toast, explain } from '../ui.js';
 import { METHODS } from './withdrawals.js';
+import { t } from '../i18n.js';
 
 const flat = (tree) => Object.entries(tree || {}).flatMap(([uid, items]) => list(items).map((x) => ({ ...x, uid })));
 const bal = (uid) => Number(state.all.users?.[uid]?.balance) || 0;
@@ -20,51 +21,51 @@ function accounts() {
 }
 
 export function view() {
-  if (state.adminError) return html`<p class="notice bad">${state.adminError}</p>`;
+  if (state.adminError) return html`<p class="notice bad">${t(state.adminError)}</p>`;
   const a = state.all;
-  if (!a || ['users', 'investments', 'withdrawals', 'deposits', 'chatRooms'].some((k) => !a[k])) return html`<p>Cargando…</p>`;
+  if (!a || ['users', 'investments', 'withdrawals', 'deposits', 'chatRooms'].some((k) => !a[k])) return html`<p>${t('Loading…')}</p>`;
   const wds = flat(a.withdrawals).filter(isOpen).sort((x, y) => x.createdAt - y.createdAt);
   const deps = flat(a.deposits).filter((d) => d.status === 'pending');
   const inv = flat(a.investments).map((i) => describeInvestment(i, now()));
   const acc = accounts();
-  const tickets = list(a.chatRooms).filter((t) => t.subject && t.status !== 'closed');
+  const tickets = list(a.chatRooms).filter((q) => q.subject && q.status !== 'closed');
   const sum = (l, f) => round2(l.reduce((s, x) => s + (Number(f(x)) || 0), 0));
   const balances = sum(acc, (x) => x.balance);
   const matured = sum(inv.filter((i) => i.matured), (i) => i.payout);
   const running = sum(inv.filter((i) => i.active), (i) => i.payout);
   const open = sum(wds, (w) => w.amount);
-  return html`<section class="hero"><p>Total que se debe a los usuarios</p><strong class="big">${usd(balances + matured + running + open)}</strong></section>
-    <dl class="figures"><div><dt>Saldos</dt><dd>${usd(balances)}</dd></div><div><dt>Vencido sin cobrar</dt><dd>${usd(matured)}</dd></div>
-      <div><dt>Por vencer</dt><dd>${usd(running)}</dd></div><div><dt>Retiros por pagar</dt><dd>${usd(open)}</dd></div></dl>
-    <h2>Retiros por pagar</h2>${wds.length ? html`<div class="grid">${wds.map((w) => html`<article class="card"><header><h2>${who(w)}</h2><strong>${usd(w.netAmount)}</strong></header>
-      <p class="meta">${METHODS[w.method]?.[0] || w.method} · ${date(w.createdAt)} · bruto ${usd(w.amount)}</p>
-      <dl class="rows">${Object.entries(w.details || {}).filter(([, v]) => v).map(([k, v]) => html`<div><dt>${METHODS[w.method]?.[1][k] || k}</dt><dd>${v}</dd></div>`)}</dl>
-      <div class="actions"><button class="quiet" data-act="reject" data-uid="${w.uid}" data-id="${w.id}">Rechazar</button><button class="primary" data-act="pay" data-uid="${w.uid}" data-id="${w.id}">Ya está pagado</button></div></article>`)}</div>` : empty('Nada pendiente', 'No hay retiros por pagar.')}
-    ${deps.length > 0 && html`<h2>Depósitos antiguos sin resolver</h2><ul class="list">${deps.map((d) => html`<li><div><strong>${who(d)}</strong><span>${date(d.createdAt)} · ${d.method}</span></div>
-      <div class="end"><strong>${usd(d.amount)}</strong><button class="quiet" data-act="deposit" data-uid="${d.uid}" data-id="${d.id}">Resolver</button></div></li>`)}</ul>`}
-    <h2>Cuentas</h2><div class="scroll"><table><thead><tr><th>Usuario</th><th>Saldo</th><th>Según registros</th><th>Diferencia</th><th></th></tr></thead><tbody>
+  return html`<section class="hero"><p>${t('Total owed to users')}</p><strong class="big">${usd(balances + matured + running + open)}</strong></section>
+    <dl class="figures"><div><dt>${t('Balances')}</dt><dd>${usd(balances)}</dd></div><div><dt>${t('Matured, not collected')}</dt><dd>${usd(matured)}</dd></div>
+      <div><dt>${t('Not matured')}</dt><dd>${usd(running)}</dd></div><div><dt>${t('Withdrawals to pay')}</dt><dd>${usd(open)}</dd></div></dl>
+    <h2>${t('Withdrawals to pay')}</h2>${wds.length ? html`<div class="grid">${wds.map((w) => html`<article class="card"><header><h2>${who(w)}</h2><strong>${usd(w.netAmount)}</strong></header>
+      <p class="meta">${t(METHODS[w.method]?.[0] || w.method)} · ${date(w.createdAt)} · ${t('gross {amount}', { amount: usd(w.amount) })}</p>
+      <dl class="rows">${Object.entries(w.details || {}).filter(([, v]) => v).map(([k, v]) => html`<div><dt>${t(METHODS[w.method]?.[1][k] || k)}</dt><dd>${v}</dd></div>`)}</dl>
+      <div class="actions"><button class="quiet" data-act="reject" data-uid="${w.uid}" data-id="${w.id}">${t('Reject')}</button><button class="primary" data-act="pay" data-uid="${w.uid}" data-id="${w.id}">${t('Already paid')}</button></div></article>`)}</div>` : empty(t('Nothing pending'), t('There are no withdrawals to pay.'))}
+    ${deps.length > 0 && html`<h2>${t('Old unresolved deposits')}</h2><ul class="list">${deps.map((d) => html`<li><div><strong>${who(d)}</strong><span>${date(d.createdAt)} · ${d.method}</span></div>
+      <div class="end"><strong>${usd(d.amount)}</strong><button class="quiet" data-act="deposit" data-uid="${d.uid}" data-id="${d.id}">${t('Resolve')}</button></div></li>`)}</ul>`}
+    <h2>${t('Accounts')}</h2><div class="scroll"><table><thead><tr><th>${t('User')}</th><th>${t('Balance')}</th><th>${t('From records')}</th><th>${t('Difference')}</th><th></th></tr></thead><tbody>
       ${acc.map((x) => html`<tr><td>${x.name}</td><td>${usd(x.balance)}</td><td>${usd(x.expected)}</td><td class="${x.diff ? 'diff' : ''}">${usd(x.diff)}</td>
-      <td>${x.diff !== 0 && html`<button class="quiet" data-act="repair" data-uid="${x.uid}">Corregir</button>`}</td></tr>`)}</tbody></table></div>
-    ${tickets.length > 0 && html`<h2>Consultas</h2><ul class="list">${tickets.map((t) => html`<li><div><strong>${t.subject}</strong><span>${t.userEmail} · ${date(t.createdAt)}</span><p>${t.messages?.m1?.text}</p></div>
-      <button class="quiet" data-act="ticket" data-id="${t.id}">Cerrar</button></li>`)}</ul>`}`;
+      <td>${x.diff !== 0 && html`<button class="quiet" data-act="repair" data-uid="${x.uid}">${t('Correct')}</button>`}</td></tr>`)}</tbody></table></div>
+    ${tickets.length > 0 && html`<h2>${t('Questions')}</h2><ul class="list">${tickets.map((q) => html`<li><div><strong>${q.subject}</strong><span>${q.userEmail} · ${date(q.createdAt)}</span><p>${q.messages?.m1?.text}</p></div>
+      <button class="quiet" data-act="ticket" data-id="${q.id}">${t('Close')}</button></li>`)}</ul>`}`;
 }
 
 // Los retiros antiguos no indican si el importe ya se restó del saldo.
-const legacy = (w) => !w.reserved && html`<label>Retiro antiguo: ¿el importe ya se descontó del saldo?<select name="deducted"><option value="">Elige…</option><option value="yes">Sí</option><option value="no">No</option></select></label>`;
+const legacy = (w) => !w.reserved && html`<label>${t('Old withdrawal: was the amount already deducted from the balance?')}<select name="deducted"><option value="">${t('Choose…')}</option><option value="yes">${t('Yes')}</option><option value="no">${t('No')}</option></select></label>`;
 const deducted = (w, data) => (w.reserved ? true : data.deducted === 'yes' ? true : data.deducted === 'no' ? false : null);
 
 const ACTIONS = {
   pay(uid, id) {
     const w = state.all.withdrawals[uid][id];
     openDialog({
-      title: 'Marcar como pagado', action: 'Confirmar pago',
-      body: html`<p>Confirma solo si ya enviaste <strong>${usd(w.netAmount)}</strong> a ${who({ ...w, uid })}. Esta app no envía dinero.</p>${legacy(w)}`,
+      title: t('Mark as paid'), action: t('Confirm payment'),
+      body: html`<p>${t('Confirm only if you already sent {amount} to {name}. This app does not send money.', { amount: usd(w.netAmount), name: who({ ...w, uid }) })}</p>${legacy(w)}`,
       submit: async (data) => {
         const done = deducted(w, data);
-        if (done === null) return 'Indica si el importe ya se descontó.';
-        if (!done && bal(uid) < w.amount) return 'El saldo no alcanza para descontar este retiro.';
+        if (done === null) return t('State whether the amount was already deducted.');
+        if (!done && bal(uid) < w.amount) return t('The balance is too low to deduct this withdrawal.');
         await completeWithdrawal({ uid, id, w, balance: bal(uid), alreadyDeducted: done, now: now() });
-        toast('Retiro marcado como pagado.');
+        toast(t('Withdrawal marked as paid.'));
         return null;
       },
     });
@@ -72,14 +73,14 @@ const ACTIONS = {
   reject(uid, id) {
     const w = state.all.withdrawals[uid][id];
     openDialog({
-      title: 'Rechazar retiro', action: 'Rechazar',
-      body: html`<p>Si el importe estaba descontado, <strong>${usd(w.amount)}</strong> vuelven al saldo del usuario.</p>${legacy(w)}<label>Motivo<input name="reason" maxlength="200"></label>`,
+      title: t('Reject withdrawal'), action: t('Reject'),
+      body: html`<p>${t('If the amount was deducted, {amount} returns to the user’s balance.', { amount: usd(w.amount) })}</p>${legacy(w)}<label>${t('Reason')}<input name="reason" maxlength="200"></label>`,
       submit: async (data) => {
         const done = deducted(w, data);
-        if (done === null) return 'Indica si el importe ya se descontó.';
-        if (!data.reason.trim()) return 'Escribe el motivo; el usuario lo verá.';
+        if (done === null) return t('State whether the amount was already deducted.');
+        if (!data.reason.trim()) return t('Enter the reason; the user will see it.');
         await rejectWithdrawal({ uid, id, w, balance: bal(uid), alreadyDeducted: done, reason: data.reason.trim(), now: now() });
-        toast('Retiro rechazado.');
+        toast(t('Withdrawal rejected.'));
         return null;
       },
     });
@@ -87,29 +88,29 @@ const ACTIONS = {
   deposit(uid, id) {
     const d = state.all.deposits[uid][id];
     openDialog({
-      title: 'Resolver depósito', action: 'Guardar',
-      body: html`<p>${usd(d.amount)} de ${who({ ...d, uid })}. Comprueba en tu banco si llegó.</p><label>Resultado<select name="r"><option value="">Elige…</option><option value="yes">Llegó: sumar al saldo</option><option value="no">No llegó: rechazar</option></select></label>`,
+      title: t('Resolve deposit'), action: t('Save'),
+      body: html`<p>${t('{amount} from {name}. Check with your bank whether it arrived.', { amount: usd(d.amount), name: who({ ...d, uid }) })}</p><label>${t('Result')}<select name="r"><option value="">${t('Choose…')}</option><option value="yes">${t('Arrived: add to balance')}</option><option value="no">${t('Did not arrive: reject')}</option></select></label>`,
       submit: async ({ r }) => {
-        if (!r) return 'Elige un resultado.';
+        if (!r) return t('Choose a result.');
         await resolveDeposit({ uid, id, d, balance: bal(uid), approve: r === 'yes', now: now() });
-        toast('Depósito resuelto.');
+        toast(t('Deposit resolved.'));
         return null;
       },
     });
   },
   repair(uid) {
     const x = accounts().find((c) => c.uid === uid);
-    if (list(state.all.withdrawals[uid]).some((w) => isOpen(w) && !w.reserved)) { toast('Resuelve primero los retiros antiguos pendientes de este usuario.', true); return; }
+    if (list(state.all.withdrawals[uid]).some((w) => isOpen(w) && !w.reserved)) { toast(t('First resolve this user’s old pending withdrawals.'), true); return; }
     openDialog({
-      title: 'Corregir saldo', action: 'Corregir',
-      body: html`<p>${x.name} tiene ${usd(x.balance)} y sus registros suman ${usd(x.expected)}. Revisa sus retiros antes de corregir.</p>
-        <label>Saldo correcto en USD<input name="target" type="number" step="0.01" min="0" value="${Math.max(0, x.expected)}"></label><label>Motivo<input name="reason" maxlength="200"></label>`,
+      title: t('Correct balance'), action: t('Correct'),
+      body: html`<p>${t('{name} has {balance} and the records add up to {expected}. Review the withdrawals before correcting.', { name: x.name, balance: usd(x.balance), expected: usd(x.expected) })}</p>
+        <label>${t('Correct balance in USD')}<input name="target" type="number" step="0.01" min="0" value="${Math.max(0, x.expected)}"></label><label>${t('Reason')}<input name="reason" maxlength="200"></label>`,
       submit: async ({ target, reason }) => {
-        const t = Number(target);
-        if (target === '' || !Number.isFinite(t) || t < 0) return 'Escribe un saldo válido.';
-        if (!reason.trim()) return 'Escribe el motivo.';
-        await repairBalance({ uid, balance: bal(uid), target: round2(t), reason: reason.trim(), now: now() });
-        toast('Saldo corregido.');
+        const value = Number(target);
+        if (target === '' || !Number.isFinite(value) || value < 0) return t('Enter a valid balance.');
+        if (!reason.trim()) return t('Enter the reason.');
+        await repairBalance({ uid, balance: bal(uid), target: round2(value), reason: reason.trim(), now: now() });
+        toast(t('Balance corrected.'));
         return null;
       },
     });

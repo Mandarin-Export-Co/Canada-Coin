@@ -16,9 +16,9 @@ export function view() {
       <div>${kycBadge(w.uid)}</div><p class="meta">${method(w)} · ${date(w.createdAt)} · ${t('gross {amount}', { amount: usd(w.amount) })}</p>
       <dl class="rows">${Object.entries(w.details || {}).filter(([, v]) => v).map(([k, v]) => html`<div><dt>${t(METHODS[w.method]?.[1][k] || k)}</dt><dd>${v}</dd></div>`)}</dl>
       <div class="actions">${btn('reject', t('Reject'), w)}${btn('pay', t('Already paid'), w, true)}</div></article>`)}</div>` : empty(t('Nothing pending'), t('There are no withdrawals to pay.'))}
-    <h2>${t('History')}</h2>${toolbar('withdrawals', [['completed', 'Paid'], ['approved', 'Approved'], ['rejected', 'Rejected']])}
-    <ul class="list">${items.filter((w) => !isOpen(w)).map((w) => html`<li data-row="withdrawals" data-status="${w.status}"><div><strong>${nameOf(w)}</strong><span>${method(w)} · ${date(w.createdAt)}</span></div>
-      <div class="end"><strong>${usd(w.amount)}</strong>${badge(w.status)}</div></li>`)}</ul>`;
+    <h2>${t('History')}</h2><section class="panel">${toolbar('withdrawals', [['completed', 'Paid'], ['approved', 'Approved'], ['rejected', 'Rejected']])}
+    <ul class="plain rowsep">${items.filter((w) => !isOpen(w)).map((w) => html`<li data-row="withdrawals" data-status="${w.status}"><div><strong>${nameOf(w)}</strong><span>${method(w)} · ${date(w.createdAt)}</span></div>
+      <div class="end"><strong>${usd(w.amount)}</strong>${badge(w.status)}</div></li>`)}</ul></section>`;
 }
 
 // Los retiros antiguos no indican si el importe ya se restó del saldo.

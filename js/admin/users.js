@@ -15,7 +15,7 @@ export function accounts() {
   });
 }
 
-export const view = () => html`${toolbar('users', [['match', 'Matches'], ['diff', 'Does not match']])}<div class="scroll"><table><thead><tr><th>${t('User')}</th><th>${t('Balance')}</th><th>${t('From records')}</th><th>${t('Difference')}</th><th></th></tr></thead><tbody>
+export const view = () => html`${toolbar('users', [['match', 'Matches'], ['diff', 'Does not match']])}<div class="scroll panel flush"><table><thead><tr><th>${t('User')}</th><th>${t('Balance')}</th><th>${t('From records')}</th><th>${t('Difference')}</th><th></th></tr></thead><tbody>
   ${accounts().map((x) => html`<tr data-row="users" data-status="${x.diff ? 'diff' : 'match'}"><td><strong>${x.name}</strong><br><span class="meta">${[x.email, x.country, x.phone].filter(Boolean).join(' · ')}</span></td><td>${usd(x.balance)}</td><td>${usd(x.expected)}</td><td class="${x.diff ? 'diff' : ''}">${usd(x.diff)}</td>
   <td>${x.diff !== 0 && btn('repair', t('Correct'), x)}</td></tr>`)}</tbody></table></div>`;
 

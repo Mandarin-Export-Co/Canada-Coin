@@ -12,9 +12,9 @@ export function view() {
   const open = items.filter((d) => d.status === 'pending');
   return html`<h2>${t('Deposits to review')}</h2>${open.length ? html`<div class="grid">${open.map((d) => html`<article class="card"><header><h2>${nameOf(d)}</h2><strong>${usd(d.amount)}</strong></header>
       <div>${kycBadge(d.uid)}</div><p class="meta">${d.method} · ${date(d.createdAt)} ${receipt(d)}</p>${d.note && html`<p>${d.note}</p>`}<div class="actions">${btn('resolve', t('Resolve'), d, true)}</div></article>`)}</div>` : empty(t('Nothing pending'), t('There are no deposits to review.'))}
-    <h2>${t('History')}</h2>${toolbar('deposits', [['approved', 'Approved'], ['rejected', 'Rejected']])}
-    <ul class="list">${items.filter((d) => d.status !== 'pending').map((d) => html`<li data-row="deposits" data-status="${d.status}"><div><strong>${nameOf(d)}</strong><span>${d.method} · ${date(d.createdAt)} ${receipt(d)}</span></div>
-      <div class="end"><strong>${usd(d.amount)}</strong>${badge(d.status)}</div></li>`)}</ul>`;
+    <h2>${t('History')}</h2><section class="panel">${toolbar('deposits', [['approved', 'Approved'], ['rejected', 'Rejected']])}
+    <ul class="plain rowsep">${items.filter((d) => d.status !== 'pending').map((d) => html`<li data-row="deposits" data-status="${d.status}"><div><strong>${nameOf(d)}</strong><span>${d.method} · ${date(d.createdAt)} ${receipt(d)}</span></div>
+      <div class="end"><strong>${usd(d.amount)}</strong>${badge(d.status)}</div></li>`)}</ul></section>`;
 }
 
 const ACTIONS = {

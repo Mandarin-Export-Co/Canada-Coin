@@ -6,9 +6,9 @@ import { t } from '../i18n.js';
 const drafts = {};
 const rooms = () => list(state.rooms).sort((a, b) => (b.lastActivity || b.createdAt || 0) - (a.lastActivity || a.createdAt || 0));
 
-export const view = () => html`${rooms().map((r) => html`<section class="card narrow"><header><h2>${r.subject || t('Conversation')}</h2>${r.status === 'closed' && badge('completed', t('Closed'))}</header>${bubbles(r, 'user')}
+export const view = () => html`${rooms().map((r) => html`<section class="panel narrow"><header><h2>${r.subject || t('Conversation')}</h2>${r.status === 'closed' && badge('completed', t('Closed'))}</header>${bubbles(r, 'user')}
     ${r.status !== 'closed' && html`<form data-reply="${r.id}"><label>${t('Reply')}<textarea name="text" rows="2" maxlength="1000">${drafts[r.id]}</textarea></label><p class="error" role="alert"></p><button class="primary">${t('Send')}</button></form>`}</section>`)}
-  <form class="card narrow" id="ticket" novalidate><h2>${t('New question')}</h2><p>${t('The answer will appear on this page.')}</p>
+  <form class="panel narrow" id="ticket" novalidate><h2>${t('New question')}</h2><p>${t('The answer will appear on this page.')}</p>
   <label>${t('Subject')}<input name="subject" maxlength="120" value="${drafts.subject}"></label><label>${t('Message')}<textarea name="message" rows="5" maxlength="1000">${drafts.message}</textarea></label>
   <p class="error" role="alert"></p><button class="primary">${t('Send question')}</button></form>`;
 

@@ -10,15 +10,14 @@ import * as identity from '../admin/identity.js';
 import * as users from '../admin/users.js';
 import * as chat from '../admin/chat.js';
 
-const SECTIONS = { overview: ['Overview', overview], withdrawals: ['Withdrawals', withdrawals], deposits: ['Deposits', deposits], credits: ['Credits', credits], identity: ['Identity', identity], users: ['Accounts', users], chat: ['Conversations', chat] };
-const current = () => { const k = location.hash.split('/')[1]; return SECTIONS[k] ? k : 'overview'; };
-const ready = () => state.all && ['users', 'investments', 'withdrawals', 'deposits', 'credits', 'chatRooms'].every((k) => state.all[k]);
-
-export function view() {
+export const SECTIONS = {
+  overview: ['Control panel', overview, 'admin'], withdrawals: ['Withdrawals to pay', withdrawals, 'withdrawals'], deposits: ['Deposits', deposits, 'deposits'], credits: ['Customer credits', credits, 'credits'],
+  identity: ['Identity checks', identity, 'identity'], users: ['Accounts', users, 'users'], chat: ['Conversations', chat, 'chat'],
+};
+const ready = () => !state.adminError && state.all && ['users', 'investments', 'withdrawals', 'deposits', 'credits', 'chatRooms'].every((k) => state.all[k]);
+export const counts = () => (ready() ? overview.pending() : {});
+export function view(sub) {
   if (state.adminError) return html`<p class="notice bad">${t(state.adminError)}</p>`;
-  if (!ready()) return html`<p>${t('Loading…')}</p>`;
-  const key = current();
-  const n = overview.pending();
-  return html`<div class="sub" role="navigation" aria-label="${t('Admin')}">${Object.entries(SECTIONS).map(([k, [label]]) => html`<a href="#admin/${k}" ${k === key ? html`aria-current="page"` : ''}>${t(label)}${n[k] ? html` <b>${n[k]}</b>` : ''}</a>`)}</div>${SECTIONS[key][1].view()}`;
+  return ready() ? SECTIONS[sub][1].view() : html`<p>${t('Loading…')}</p>`;
 }
-export const bind = (root, redraw) => { if (!state.adminError && ready()) SECTIONS[current()][1].bind?.(root, redraw); };
+export const bind = (root, redraw, sub) => { if (ready()) SECTIONS[sub][1].bind?.(root, redraw); };

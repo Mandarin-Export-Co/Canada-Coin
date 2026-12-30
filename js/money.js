@@ -64,3 +64,21 @@ export function expectedBalance({ deposits = [], investments = [], withdrawals =
     - sum(withdrawals.filter((w) => w.status !== 'rejected'), (w) => w.amount),
   );
 }
+
+// Interés simple sobre el capital: es como se guardó totalInterest en los créditos existentes.
+export function describeCredit(c, now) {
+  const principal = num(c.amount);
+  const rate = c.interestRate !== undefined ? num(c.interestRate) : round2(num(c.monthlyRate) * 1200);
+  const term = num(c.term) || 12;
+  const interest = round2(principal * (rate / 100) * (term / 12));
+  const total = round2(principal + interest);
+  const payments = Object.values(c.payments || {}).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const paid = round2(payments.length ? payments.reduce((s, p) => s + num(p.amount), 0) : num(c.totalPaid));
+  const remaining = Math.max(0, round2(total - paid));
+  let state = c.status === 'approved' ? 'active' : c.status;
+  if ((state === 'active' || state === 'paid') && remaining === 0) state = 'paid';
+  else if (state === 'paid') state = 'active'; // el panel antiguo daba por pagado sin contar los intereses
+  if (state === 'active' && c.dueDate && now > c.dueDate) state = 'overdue';
+  if (!['pending', 'active', 'overdue', 'paid', 'rejected', 'cancelled'].includes(state)) state = 'pending';
+  return { principal, rate, term, interest, total, payments, paid, remaining, state, monthly: round2(total / term) };
+}

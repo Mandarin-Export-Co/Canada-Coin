@@ -24,7 +24,7 @@ function render() {
 function draw() {
   if (!state.user) { root.innerHTML = login.view(); login.bind(root); return; }
   if (!state.ready) { root.innerHTML = html`<p class="boot">${t('Loading your data…')}</p>`; return; }
-  let key = location.hash.slice(1);
+  let key = location.hash.slice(1).split('/')[0];
   if (!VIEWS[key] || (key === 'admin' && !state.isAdmin)) key = 'summary';
   const [title, view] = VIEWS[key];
   const links = Object.entries(VIEWS).filter(([k]) => k !== 'admin' || state.isAdmin);
@@ -35,7 +35,7 @@ function draw() {
     <footer>${t('Canada Coin is not a bank and does not accept new deposits or investments. Here you can check your funds, collect matured investments and withdraw.')}</footer>`;
   document.title = `${t(title)} · Canada Coin`;
   root.querySelector('#logout').onclick = () => logout().catch((e) => toast(explain(e), true));
-  view.bind?.(root);
+  view.bind?.(root, render);
 }
 
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });

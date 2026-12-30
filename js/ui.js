@@ -63,3 +63,11 @@ export function explain(e) {
 }
 
 export const langPicker = () => html`<select class="lang" aria-label="${t('Language')}">${Object.entries(LANGS).map(([k, name]) => html`<option value="${k}" ${k === getLang() ? html`selected` : ''}>${name}</option>`)}</select>`;
+
+// Solo enlaza direcciones https: una dirección guardada por un usuario podría ser javascript:
+export const link = (url, text) => (/^https:\/\//i.test(url || '') ? html`<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>` : '');
+export const bubbles = (room, side) => html`<div class="bubbles" tabindex="0" aria-label="${t('Messages')}">${Object.values(room.messages || {}).sort((a, b) => a.timestamp - b.timestamp).map((m) => {
+  const mine = side === 'admin' ? m.senderRole !== 'user' : m.senderRole === 'user';
+  const who = { admin: t('Support'), bot: t('Automatic assistant') }[m.senderRole] || m.senderName || room.userName;
+  return html`<div class="bubble ${mine ? 'mine' : ''}"><span>${who} · ${new Date(m.timestamp).toLocaleString(locale(), { dateStyle: 'short', timeStyle: 'short' })}</span><p>${m.text}</p></div>`;
+})}</div>`;

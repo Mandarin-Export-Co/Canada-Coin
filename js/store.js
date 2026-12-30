@@ -1,12 +1,12 @@
 // Estado de la sesión: escucha Firebase y avisa cuando algo cambia.
-import { watch } from './firebase.js';
+import { watch, watchWhere } from './firebase.js';
 import { adminEmail } from './config.js';
 
 export const state = { user: null, isAdmin: false, offset: 0, ready: false, error: null };
 export const now = () => Date.now() + state.offset;
 
 const OWN = ['investments', 'withdrawals', 'deposits', 'transactions'];
-const ALL = ['users', 'investments', 'withdrawals', 'deposits', 'chatRooms'];
+const ALL = ['users', 'investments', 'withdrawals', 'deposits', 'credits', 'chatRooms'];
 let stops = [];
 
 export function start(authUser, changed) {
@@ -25,6 +25,7 @@ export function start(authUser, changed) {
   });
   OWN.forEach((k) => listen(`${k}/${uid}`, k, (v) => { state[k] = v || {}; }));
 
+  stops.push(watchWhere('chatRooms', 'userId', uid, (v) => { state.rooms = v || {}; changed(); }, () => {}));
   state.isAdmin = email === adminEmail;
   if (state.isAdmin) {
     state.all = {};
@@ -35,6 +36,6 @@ export function start(authUser, changed) {
 
 export function stop() {
   stops.forEach((f) => f()); stops = [];
-  Object.assign(state, { user: null, isAdmin: false, ready: false, error: null, adminError: null, all: null, balance: 0 });
+  Object.assign(state, { user: null, isAdmin: false, ready: false, error: null, adminError: null, all: null, rooms: {}, balance: 0 });
   OWN.forEach((k) => { state[k] = {}; });
 }

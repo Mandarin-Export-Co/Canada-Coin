@@ -5,7 +5,7 @@ import { adminEmail } from './config.js';
 export const state = { user: null, isAdmin: false, offset: 0, ready: false, error: null };
 export const now = () => Date.now() + state.offset;
 
-const OWN = ['investments', 'withdrawals', 'deposits', 'transactions'];
+const OWN = ['investments', 'withdrawals', 'deposits', 'transactions', 'credits'];
 const ALL = ['users', 'investments', 'withdrawals', 'deposits', 'credits', 'chatRooms'];
 let stops = [];
 
@@ -20,6 +20,7 @@ export function start(authUser, changed) {
 
   stops.push(watch('.info/serverTimeOffset', (v) => { state.offset = v || 0; }));
   listen(`users/${uid}`, 'profile', (v) => {
+    state.profile = v || {};
     state.balance = Number(v?.balance) || 0;
     state.user.name = v?.name || state.user.name;
   });

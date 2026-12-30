@@ -7,6 +7,7 @@ const out = (v) => (v instanceof Safe ? v.s : Array.isArray(v) ? v.map(out).join
 // Plantilla que escapa todo lo que viene de la base de datos.
 export const html = (parts, ...vals) => new Safe(parts.reduce((s, p, i) => s + out(vals[i - 1]) + p));
 
+export const raw = (s) => new Safe(s); // solo para texto generado por la propia app
 const money = () => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'USD', currencyDisplay: 'code', useGrouping: 'always' });
 export const usd = (n) => money().format(Number(n) || 0);
 export const date = (ms) => (ms ? new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -34,13 +35,13 @@ export function toast(text, bad = false) {
 export function openDialog({ title, body, action, submit }) {
   const d = document.getElementById('dialog');
   d.innerHTML = html`<form method="dialog" novalidate><h2>${title}</h2>${body}<p class="error" role="alert"></p>
-    <div class="actions"><button type="button" class="quiet" data-close>${t('Cancel')}</button><button class="primary">${action}</button></div></form>`;
+    <div class="actions"><button type="button" class="quiet" data-close>${action ? t('Cancel') : t('Close')}</button>${action && html`<button class="primary">${action}</button>`}</div></form>`;
   const form = d.querySelector('form');
   d.querySelector('[data-close]').onclick = () => d.close();
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const btn = form.querySelector('.primary');
-    if (btn.disabled) return;
+    const btn = form.querySelector('.actions .primary');
+    if (!btn || btn.disabled) return;
     const err = form.querySelector('.error');
     btn.disabled = true; err.textContent = '';
     try {
@@ -58,11 +59,12 @@ export function explain(e) {
   if (/permission|PERMISSION/.test(code)) return t('Firebase rejected the operation. No money was moved. Reload the page and try again.');
   if (/network/i.test(code)) return t('No connection. Nothing was saved.');
   if (/too-many/.test(code)) return t('Too many attempts. Wait a few minutes.');
+  if (/weak-password/.test(code)) return t('Choose a stronger password.');
   if (/^auth\//.test(code)) return t('Incorrect email or password.');
   return e?.message || t('The operation could not be completed.');
 }
 
-export const langPicker = () => html`<select class="lang" aria-label="${t('Language')}">${Object.entries(LANGS).map(([k, name]) => html`<option value="${k}" ${k === getLang() ? html`selected` : ''}>${name}</option>`)}</select>`;
+export const langPicker = (short) => html`<select class="lang" aria-label="${t('Language')}">${Object.entries(LANGS).map(([k, name]) => html`<option value="${k}" ${k === getLang() ? html`selected` : ''}>${short ? k.toUpperCase() : name}</option>`)}</select>`;
 
 // Solo enlaza direcciones https: una dirección guardada por un usuario podría ser javascript:
 export const link = (url, text) => (/^https:\/\//i.test(url || '') ? html`<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>` : '');

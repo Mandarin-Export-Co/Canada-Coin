@@ -1,600 +1,113 @@
-// js/charts.js
-// Sistema de Gráficos - Canada Coin
-// Configuración y gestión de gráficos financieros
+// Gráficos en SVG, sin librerías. chart() deja el hueco; drawCharts() dibuja al ancho real.
+import { html, raw, usd, date } from './ui.js';
+import { t, locale } from './i18n.js';
 
-class ChartsManager {
-    constructor() {
-        this.charts = new Map();
-        this.defaultOptions = {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: {
-                mode: 'index',
-                intersect: false
-            },
-            plugins: {
-                legend: {
-                    position: 'top',
-                    labels: {
-                        usePointStyle: true,
-                        padding: 15
-                    }
-                },
-                tooltip: {
-                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                    titleColor: '#1f2937',
-                    bodyColor: '#374151',
-                    borderColor: '#e5e7eb',
-                    borderWidth: 1,
-                    cornerRadius: 8,
-                    displayColors: true,
-                    callbacks: {}
-                }
-            },
-            scales: {
-                x: {
-                    grid: {
-                        display: false
-                    },
-                    ticks: {
-                        maxTicksLimit: 6
-                    }
-                },
-                y: {
-                    beginAtZero: false,
-                    grid: {
-                        color: 'rgba(0, 0, 0, 0.05)'
-                    }
-                }
-            }
-        };
-    }
+const specs = new Map();
+const compact = (n) => new Intl.NumberFormat(locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const H = 240; const PAD = { l: 48, r: 12, t: 12, b: 26 };
 
-    // Gráfico de rendimiento de inversión
-    createPerformanceChart(canvasId, data) {
-        const ctx = document.getElementById(canvasId);
-        if (!ctx) return null;
-
-        this.destroyChart(canvasId);
-
-        const chart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: data.labels,
-                datasets: [{
-                    label: 'Rendimiento',
-                    data: data.values,
-                    borderColor: '#2563eb',
-                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
-                    borderWidth: 3,
-                    fill: true,
-                    tension: 0.4,
-                    pointBackgroundColor: '#2563eb',
-                    pointBorderColor: '#ffffff',
-                    pointBorderWidth: 2,
-                    pointRadius: 4,
-                    pointHoverRadius: 6
-                }]
-            },
-            options: {
-                ...this.defaultOptions,
-                plugins: {
-                    ...this.defaultOptions.plugins,
-                    tooltip: {
-                        ...this.defaultOptions.plugins.tooltip,
-                        callbacks: {
-                            label: (context) => {
-                                return `Rendimiento: ${this.formatCurrency(context.raw)}`;
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    ...this.defaultOptions.scales,
-                    y: {
-                        ...this.defaultOptions.scales.y,
-                        ticks: {
-                            callback: (value) => {
-                                return this.formatCurrency(value);
-                            }
-                        }
-                    }
-                }
-            }
-        });
-
-        this.charts.set(canvasId, chart);
-        return chart;
-    }
-
-    // Gráfico de balance histórico
-    createBalanceChart(canvasId, data) {
-        const ctx = document.getElementById(canvasId);
-        if (!ctx) return null;
-
-        this.destroyChart(canvasId);
-
-        const chart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: data.labels,
-                datasets: [{
-                    label: 'Balance Total',
-                    data: data.balances,
-                    borderColor: '#10b981',
-                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                    borderWidth: 3,
-                    fill: true,
-                    tension: 0.4,
-                    pointBackgroundColor: '#10b981',
-                    pointBorderColor: '#ffffff',
-                    pointBorderWidth: 2,
-                    pointRadius: 3,
-                    pointHoverRadius: 5
-                }]
-            },
-            options: {
-                ...this.defaultOptions,
-                plugins: {
-                    ...this.defaultOptions.plugins,
-                    tooltip: {
-                        ...this.defaultOptions.plugins.tooltip,
-                        callbacks: {
-                            label: (context) => {
-                                return `Balance: ${this.formatCurrency(context.raw)}`;
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    ...this.defaultOptions.scales,
-                    y: {
-                        ...this.defaultOptions.scales.y,
-                        ticks: {
-                            callback: (value) => {
-                                return this.formatCurrencyCompact(value);
-                            }
-                        }
-                    }
-                }
-            }
-        });
-
-        this.charts.set(canvasId, chart);
-        return chart;
-    }
-
-    // Gráfico de distribución de inversiones
-    createDistributionChart(canvasId, data) {
-        const ctx = document.getElementById(canvasId);
-        if (!ctx) return null;
-
-        this.destroyChart(canvasId);
-
-        const backgroundColors = [
-            '#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
-            '#06b6d4', '#84cc16', '#f97316', '#ec4899', '#64748b'
-        ];
-
-        const chart = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: data.labels,
-                datasets: [{
-                    data: data.values,
-                    backgroundColor: backgroundColors,
-                    borderColor: '#ffffff',
-                    borderWidth: 2,
-                    hoverOffset: 8
-                }]
-            },
-            options: {
-                ...this.defaultOptions,
-                cutout: '65%',
-                plugins: {
-                    ...this.defaultOptions.plugins,
-                    legend: {
-                        ...this.defaultOptions.plugins.legend,
-                        position: 'bottom'
-                    },
-                    tooltip: {
-                        ...this.defaultOptions.plugins.tooltip,
-                        callbacks: {
-                            label: (context) => {
-                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                const percentage = ((context.raw / total) * 100).toFixed(1);
-                                return `${context.label}: ${this.formatCurrency(context.raw)} (${percentage}%)`;
-                            }
-                        }
-                    }
-                }
-            }
-        });
-
-        this.charts.set(canvasId, chart);
-        return chart;
-    }
-
-    // Gráfico de rendimiento comparativo
-    createComparativeChart(canvasId, data) {
-        const ctx = document.getElementById(canvasId);
-        if (!ctx) return null;
-
-        this.destroyChart(canvasId);
-
-        const datasets = data.datasets.map((dataset, index) => {
-            const colors = this.getChartColors(index);
-            return {
-                label: dataset.label,
-                data: dataset.values,
-                borderColor: colors.border,
-                backgroundColor: colors.background,
-                borderWidth: 2,
-                fill: false,
-                tension: 0.3,
-                pointBackgroundColor: colors.border,
-                pointBorderColor: '#ffffff',
-                pointBorderWidth: 2,
-                pointRadius: 3
-            };
-        });
-
-        const chart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: data.labels,
-                datasets: datasets
-            },
-            options: {
-                ...this.defaultOptions,
-                plugins: {
-                    ...this.defaultOptions.plugins,
-                    tooltip: {
-                        ...this.defaultOptions.plugins.tooltip,
-                        mode: 'index',
-                        callbacks: {
-                            label: (context) => {
-                                return `${context.dataset.label}: ${this.formatPercentage(context.raw)}`;
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    ...this.defaultOptions.scales,
-                    y: {
-                        ...this.defaultOptions.scales.y,
-                        ticks: {
-                            callback: (value) => {
-                                return this.formatPercentage(value);
-                            }
-                        }
-                    }
-                }
-            }
-        });
-
-        this.charts.set(canvasId, chart);
-        return chart;
-    }
-
-    // Gráfico de barras para transacciones mensuales
-    createMonthlyTransactionsChart(canvasId, data) {
-        const ctx = document.getElementById(canvasId);
-        if (!ctx) return null;
-
-        this.destroyChart(canvasId);
-
-        const chart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: data.labels,
-                datasets: [
-                    {
-                        label: 'Depósitos',
-                        data: data.deposits,
-                        backgroundColor: 'rgba(16, 185, 129, 0.8)',
-                        borderColor: '#10b981',
-                        borderWidth: 1
-                    },
-                    {
-                        label: 'Retiros',
-                        data: data.withdrawals,
-                        backgroundColor: 'rgba(239, 68, 68, 0.8)',
-                        borderColor: '#ef4444',
-                        borderWidth: 1
-                    }
-                ]
-            },
-            options: {
-                ...this.defaultOptions,
-                scales: {
-                    ...this.defaultOptions.scales,
-                    x: {
-                        ...this.defaultOptions.scales.x,
-                        stacked: false
-                    },
-                    y: {
-                        ...this.defaultOptions.scales.y,
-                        stacked: false,
-                        beginAtZero: true,
-                        ticks: {
-                            callback: (value) => {
-                                return this.formatCurrencyCompact(value);
-                            }
-                        }
-                    }
-                },
-                plugins: {
-                    ...this.defaultOptions.plugins,
-                    tooltip: {
-                        ...this.defaultOptions.plugins.tooltip,
-                        callbacks: {
-                            label: (context) => {
-                                return `${context.dataset.label}: ${this.formatCurrency(context.raw)}`;
-                            }
-                        }
-                    }
-                }
-            }
-        });
-
-        this.charts.set(canvasId, chart);
-        return chart;
-    }
-
-    // Gráfico de proyecciones
-    createProjectionChart(canvasId, data) {
-        const ctx = document.getElementById(canvasId);
-        if (!ctx) return null;
-
-        this.destroyChart(canvasId);
-
-        // Preparar datos para área con proyección
-        const historicalData = [...data.historical, ...Array(data.projection.length).fill(null)];
-        const projectionData = [...Array(data.historical.length).fill(null), ...data.projection];
-
-        const chart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: data.labels,
-                datasets: [
-                    {
-                        label: 'Histórico',
-                        data: historicalData,
-                        borderColor: '#2563eb',
-                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
-                        borderWidth: 3,
-                        fill: true,
-                        tension: 0.4,
-                        pointBackgroundColor: '#2563eb',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 3
-                    },
-                    {
-                        label: 'Proyección',
-                        data: projectionData,
-                        borderColor: '#f59e0b',
-                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                        borderWidth: 2,
-                        borderDash: [5, 5],
-                        fill: false,
-                        tension: 0.4,
-                        pointBackgroundColor: '#f59e0b',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 3
-                    }
-                ]
-            },
-            options: {
-                ...this.defaultOptions,
-                plugins: {
-                    ...this.defaultOptions.plugins,
-                    tooltip: {
-                        ...this.defaultOptions.plugins.tooltip,
-                        callbacks: {
-                            label: (context) => {
-                                if (context.raw === null) return null;
-                                return `${context.dataset.label}: ${this.formatCurrency(context.raw)}`;
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    ...this.defaultOptions.scales,
-                    y: {
-                        ...this.defaultOptions.scales.y,
-                        ticks: {
-                            callback: (value) => {
-                                return this.formatCurrencyCompact(value);
-                            }
-                        }
-                    }
-                }
-            }
-        });
-
-        this.charts.set(canvasId, chart);
-        return chart;
-    }
-
-    // Gráfico de métricas KPI
-    createKPIGauge(canvasId, value, max = 100, label = 'Rendimiento') {
-        const ctx = document.getElementById(canvasId);
-        if (!ctx) return null;
-
-        this.destroyChart(canvasId);
-
-        const percentage = (value / max) * 100;
-        const color = this.getGaugeColor(percentage);
-
-        const chart = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                datasets: [{
-                    data: [value, max - value],
-                    backgroundColor: [color, '#e5e7eb'],
-                    borderWidth: 0,
-                    circumference: 180,
-                    rotation: 270
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '75%',
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { enabled: false },
-                    title: {
-                        display: true,
-                        text: label,
-                        position: 'bottom',
-                        font: { size: 14, weight: 'bold' }
-                    }
-                }
-            },
-            plugins: [{
-                id: 'gaugeText',
-                afterDraw: (chart) => {
-                    const { ctx, chartArea: { width, height } } = chart;
-                    const x = width / 2;
-                    const y = height / 2 + 20;
-
-                    ctx.save();
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.font = 'bold 24px sans-serif';
-                    ctx.fillStyle = color;
-                    ctx.fillText(`${value}%`, x, y);
-
-                    ctx.font = '12px sans-serif';
-                    ctx.fillStyle = '#6b7280';
-                    ctx.fillText(label, x, y + 25);
-                    ctx.restore();
-                }
-            }]
-        });
-
-        this.charts.set(canvasId, chart);
-        return chart;
-    }
-
-    // Utilidades
-    getChartColors(index) {
-        const colors = [
-            { border: '#2563eb', background: 'rgba(37, 99, 235, 0.1)' },
-            { border: '#10b981', background: 'rgba(16, 185, 129, 0.1)' },
-            { border: '#f59e0b', background: 'rgba(245, 158, 11, 0.1)' },
-            { border: '#ef4444', background: 'rgba(239, 68, 68, 0.1)' },
-            { border: '#8b5cf6', background: 'rgba(139, 92, 246, 0.1)' }
-        ];
-        return colors[index % colors.length];
-    }
-
-    getGaugeColor(percentage) {
-        if (percentage >= 80) return '#10b981';
-        if (percentage >= 60) return '#84cc16';
-        if (percentage >= 40) return '#f59e0b';
-        if (percentage >= 20) return '#f97316';
-        return '#ef4444';
-    }
-
-    formatCurrency(value) {
-        return new Intl.NumberFormat('es-MX', {
-            style: 'currency',
-            currency: 'USD'
-        }).format(value);
-    }
-
-    formatCurrencyCompact(value) {
-        if (value >= 1000000) {
-            return '$' + (value / 1000000).toFixed(1) + 'M';
-        } else if (value >= 1000) {
-            return '$' + (value / 1000).toFixed(1) + 'K';
-        }
-        return this.formatCurrency(value);
-    }
-
-    formatPercentage(value) {
-        return value.toFixed(1) + '%';
-    }
-
-    // Gestión de charts
-    destroyChart(canvasId) {
-        if (this.charts.has(canvasId)) {
-            this.charts.get(canvasId).destroy();
-            this.charts.delete(canvasId);
-        }
-    }
-
-    destroyAllCharts() {
-        this.charts.forEach((chart, canvasId) => {
-            chart.destroy();
-        });
-        this.charts.clear();
-    }
-
-    updateChart(canvasId, newData) {
-        const chart = this.charts.get(canvasId);
-        if (chart) {
-            chart.data = newData;
-            chart.update();
-        }
-    }
-
-    resizeChart(canvasId) {
-        const chart = this.charts.get(canvasId);
-        if (chart) {
-            chart.resize();
-        }
-    }
-
-    // Métodos para datos
-    generateMonthlyLabels(months = 12) {
-        const labels = [];
-        const now = new Date();
-        
-        for (let i = months - 1; i >= 0; i--) {
-            const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-            labels.push(date.toLocaleDateString('es-MX', { 
-                month: 'short', 
-                year: '2-digit' 
-            }));
-        }
-        
-        return labels;
-    }
-
-    generateDailyLabels(days = 30) {
-        const labels = [];
-        const now = new Date();
-        
-        for (let i = days - 1; i >= 0; i--) {
-            const date = new Date(now);
-            date.setDate(now.getDate() - i);
-            labels.push(date.toLocaleDateString('es-MX', { 
-                day: '2-digit', 
-                month: 'short' 
-            }));
-        }
-        
-        return labels;
-    }
-
-    // Exportar gráfico como imagen
-    exportChartAsImage(canvasId, filename = 'chart') {
-        const chart = this.charts.get(canvasId);
-        if (!chart) return;
-
-        const link = document.createElement('a');
-        link.download = `${filename}-${new Date().toISOString().split('T')[0]}.png`;
-        link.href = chart.toBase64Image();
-        link.click();
-    }
+function ticks(max) {
+  if (max <= 0) return [0, 1];
+  const raw10 = max / 4; const p = 10 ** Math.floor(Math.log10(raw10));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw10);
+  return Array.from({ length: Math.ceil(max / step - 1e-9) + 1 }, (_, i) => i * step);
 }
 
-// Inicializar y exportar
-window.chartsManager = new ChartsManager();
-export default ChartsManager;
+// spec: { type:'line', points:[{t,v}], today } o { type:'bars', series:[{name,slot}], groups:[{label,title,values}] }
+export function chart(id, title, note, spec) {
+  specs.set(id, spec);
+  const table = spec.type === 'line'
+    ? html`<tr><th>${t('Date')}</th><th>${t('Value')}</th></tr>${spec.table.map((p) => html`<tr><td>${date(p.t)}</td><td>${usd(p.v)}</td></tr>`)}`
+    : html`<tr><th>${t('Month')}</th>${spec.series.map((s) => html`<th>${s.name}</th>`)}</tr>${spec.groups.map((g) => html`<tr><td>${g.title}</td>${g.values.map((v) => html`<td>${usd(v)}</td>`)}</tr>`)}`;
+  return html`<figure class="panel chart"><figcaption><h2>${title}</h2>${note && html`<p>${note}</p>`}</figcaption>
+    ${spec.type === 'bars' && spec.series.length > 1 && html`<ul class="legend">${spec.series.map((s) => html`<li><i class="k${s.slot}"></i>${s.name}</li>`)}</ul>`}
+    <div class="plot" data-chart="${id}" role="img" aria-label="${title}"></div>
+    <details><summary>${t('View as table')}</summary><div class="scroll"><table>${table}</table></div></details></figure>`;
+}
+
+function axis(w, ts, y) {
+  return ts.map((v) => `<line class="gridline" x1="${PAD.l}" x2="${w - PAD.r}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${PAD.l - 8}" y="${y(v) + 4}" text-anchor="end">${compact(v)}</text>`).join('');
+}
+
+function drawLine(el, { points, today }) {
+  const w = el.clientWidth; const ts = ticks(Math.max(...points.map((p) => p.v)));
+  const [t0, t1] = [points[0].t, points[points.length - 1].t];
+  const x = (v) => PAD.l + ((v - t0) / (t1 - t0 || 1)) * (w - PAD.l - PAD.r);
+  const y = (v) => H - PAD.b - (v / ts[ts.length - 1]) * (H - PAD.t - PAD.b);
+  const path = (ps) => ps.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join('');
+  const past = points.filter((p) => p.t <= today); const future = points.filter((p) => p.t >= today);
+  const n = w < 480 ? 3 : 5;
+  const fmt = new Intl.DateTimeFormat(locale(), { month: 'short', year: '2-digit' });
+  const labels = Array.from({ length: n }, (_, i) => t0 + ((t1 - t0) * i) / (n - 1))
+    .map((v, i) => `<text class="tick" x="${x(v)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${fmt.format(v)}</text>`).join('');
+  const area = past.length > 1 ? `<path class="area" d="${path(past)}L${x(past[past.length - 1].t)} ${y(0)}L${x(past[0].t)} ${y(0)}Z"/>` : '';
+  const tx = x(today);
+  el.innerHTML = `<svg width="${w}" height="${H}">${axis(w, ts, y)}${labels}${area}<path class="line" d="${path(past)}"/><path class="line plan" d="${path(future)}"/>
+    ${today > t0 && today < t1 ? `<line class="today" x1="${tx}" x2="${tx}" y1="${PAD.t}" y2="${H - PAD.b}"/><text class="tick strong" x="${tx + (tx > w - 90 ? -6 : 6)}" y="${PAD.t + 10}" text-anchor="${tx > w - 90 ? 'end' : 'start'}">${t('Today')}</text>` : ''}
+    <g class="cursor" hidden><line x1="0" x2="0" y1="${PAD.t}" y2="${H - PAD.b}"/><circle r="5"/></g></svg><div class="tip" hidden></div>`;
+  const cursor = el.querySelector('.cursor'); const tip = el.querySelector('.tip');
+  el.onpointermove = (e) => {
+    const at = t0 + ((e.clientX - el.getBoundingClientRect().left - PAD.l) / (w - PAD.l - PAD.r)) * (t1 - t0);
+    const p = points.reduce((a, b) => (Math.abs(b.t - at) < Math.abs(a.t - at) ? b : a));
+    cursor.removeAttribute('hidden');
+    cursor.querySelector('line').setAttribute('transform', `translate(${x(p.t)})`);
+    cursor.querySelector('circle').setAttribute('cx', x(p.t)); cursor.querySelector('circle').setAttribute('cy', y(p.v));
+    showTip(tip, x(p.t), y(p.v), w, html`<strong>${usd(p.v)}</strong><span>${date(p.t)}${p.t > today ? `, ${t('scheduled')}` : ''}</span>`);
+  };
+  el.onpointerleave = () => { cursor.setAttribute('hidden', ''); tip.hidden = true; };
+}
+
+function drawBars(el, { series, groups }) {
+  const w = el.clientWidth; const ts = ticks(Math.max(0, ...groups.flatMap((g) => g.values)));
+  const y = (v) => H - PAD.b - (v / ts[ts.length - 1]) * (H - PAD.t - PAD.b);
+  const band = (w - PAD.l - PAD.r) / groups.length;
+  const bw = Math.min(24, (band - 8) / series.length - 2);
+  const every = Math.ceil(groups.length / (w < 480 ? 5 : 12));
+  const bar = (v, slot, x) => {
+    if (v <= 0) return '';
+    const top = Math.min(y(v), H - PAD.b - 2); const r = Math.min(4, bw / 2, H - PAD.b - top);
+    return `<path class="s${slot}" d="M${x} ${H - PAD.b}V${top + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${H - PAD.b}Z"/>`;
+  };
+  el.innerHTML = `<svg width="${w}" height="${H}">${axis(w, ts, y)}${groups.map((g, i) => {
+    const cx = PAD.l + band * (i + 0.5); const total = series.length * bw + (series.length - 1) * 2;
+    return `<g data-i="${i}"><rect class="hit" x="${cx - band / 2}" y="0" width="${band}" height="${H - PAD.b}"/>${series.map((s, k) => bar(g.values[k], s.slot, cx - total / 2 + k * (bw + 2))).join('')}</g>
+      ${i % every === 0 ? `<text class="tick" x="${cx}" y="${H - 6}" text-anchor="middle">${html`${g.label}`}</text>` : ''}`;
+  }).join('')}</svg><div class="tip" hidden></div>`;
+  const tip = el.querySelector('.tip');
+  el.onpointermove = (e) => {
+    const g = groups[e.target.closest?.('[data-i]')?.dataset.i];
+    if (!g) { tip.hidden = true; return; }
+    const i = groups.indexOf(g);
+    showTip(tip, PAD.l + band * (i + 0.5), y(Math.max(...g.values)), w, html`<span>${g.title}</span>${series.map((s, k) => html`<strong>${series.length > 1 ? html`<i class="k${s.slot}"></i>${s.name} ` : ''}${usd(g.values[k])}</strong>`)}`);
+  };
+  el.onpointerleave = () => { tip.hidden = true; };
+}
+
+function showTip(tip, x, y, w, content) {
+  tip.innerHTML = content; tip.hidden = false;
+  tip.style.left = `${Math.min(Math.max(0, x - tip.offsetWidth / 2), w - tip.offsetWidth)}px`;
+  tip.style.top = `${Math.max(0, y - tip.offsetHeight - 12)}px`;
+}
+
+export function drawCharts(root) {
+  root.querySelectorAll('[data-chart]').forEach((el) => {
+    const spec = specs.get(el.dataset.chart);
+    if (!el.clientWidth || !spec) return;
+    if (spec.type === 'line') drawLine(el, spec); else drawBars(el, spec);
+  });
+}
+
+// Composición: una barra dividida. Cada parte lleva nombre y valor, no solo color.
+export const composition = (parts) => {
+  const shown = parts.filter((p) => p.value > 0);
+  return html`<div class="strip" aria-hidden="true">${shown.map((p) => raw(`<i class="s${p.slot}" style="flex-grow:${p.value}"></i>`))}</div>
+    <dl class="parts">${parts.map((p) => html`<div><dt><i class="k${p.slot}"></i>${p.name}</dt><dd>${usd(p.value)}</dd></div>`)}</dl>`;
+};
+
+export function months(from, count) {
+  const d = new Date(from); d.setDate(1); d.setHours(0, 0, 0, 0);
+  return Array.from({ length: count }, (_, i) => {
+    const a = new Date(d.getFullYear(), d.getMonth() + i, 1); const b = new Date(d.getFullYear(), d.getMonth() + i + 1, 1);
+    return { from: +a, to: +b, label: a.toLocaleDateString(locale(), { month: 'short' }), title: a.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) };
+  });
+}
